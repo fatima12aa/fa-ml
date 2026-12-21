@@ -1,0 +1,44 @@
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Which pages should a content reviewer open first?</title><style>
+:root{--bg:#fbfcfd;--ink:#17252f;--rule:#8a99a5;--model:#0b6e8a;--line:#d5dee4;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#101a21;--ink:#e3ebf0;--rule:#6f808c;--model:#4cc3e0;--line:#2c3d48}}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.65 Georgia,serif}
+main{max-width:42rem;margin:auto;padding:3rem 1.2rem}
+h1,h2,th,td,svg{font-family:system-ui,sans-serif}h1{font-size:2.2rem;line-height:1.15}
+h2{margin-top:2.8rem;border-top:1px solid var(--line);padding-top:1.2rem;font-size:1.3rem}
+a{color:var(--model)}.s{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.85rem}
+th,td{border-bottom:1px solid var(--line);padding:.45rem;text-align:left}
+svg{width:100%;color:var(--ink)}text{fill:currentColor;text-anchor:middle;font-size:12px}
+.r{fill:var(--rule)}.m{fill:var(--model)}.k{display:inline-block;width:.8em;height:.8em;margin:0 .3em 0 .8em}
+</style></head><body><main>
+<h1>Which pages should a content reviewer open first?</h1>
+<p>Fatima Arshad, FlyRank ML Internship capstone</p>
+<h2>Abstract</h2><p>Content reviewers cannot check every page, so we asked whether a model can rank pages for review better than a hand-written rule. We used February 2026 click-through rate and average position to predict which pages would lose more than 20% of their impressions in March. A Random Forest was compared with a fixed rule on the same signals, using 5 splits that held out whole clients. Average Precision@20 was 0.29 for the model and 0.19 for the rule, while at K=50 the gap was small (0.26 vs 0.23) and inconsistent. The ranked queue is a decision-support aid that needs human review.</p>
+<h2>Introduction</h2><p>A content team has limited review time and a large set of pages. This work supports one decision: which pages a reviewer should open first. Missing a declining page can mean continued lost visibility, while a false alarm mostly costs review time. We therefore measure how many of the top-ranked pages actually declined.</p>
+<h2>Data</h2><p>FlyRank internship warehouse, release <code>v20260703</code>. We used the daily content performance table (February and March 2026) and the content table. One row is one page. The clean set has 75,189 pages.</p>
+<ul><li>Only days with real Search Console tracking are included (36.7% of rows in our slice). Pages also need data in both months and no missing values in the tested features, including word count and search volume.</li>
+<li>Prebuilt trend columns and all March signals are kept out of the features, to avoid leakage.</li>
+<li>Model and provider fields (71.5% missing) and AI traffic share (93.6% zero) are excluded.</li>
+<li>Pseudonymous IDs are used only for joining and grouping.</li></ul>
+<h2>Methodology</h2><p><b>Label:</b> a page is declining if March impressions are below 80% of February impressions. The cutoff is a policy choice.</p>
+<p><b>Features:</b> February click-through rate and average position. <b>Model:</b> Random Forest, 200 trees.</p>
+<p><b>Baseline:</b> flag a page if its position is 10 or better and its click-through rate is below 0.006083.</p>
+<p><b>Validation:</b> each split holds out 25% of clients, so no client appears in both training and test. Precision@K is the share of the top K ranked pages that declined.</p>
+<p><b>Leakage check:</b> an earlier model scored Precision@20 of 0.60 with a split that shared clients, and 0.15 with clients held out. Only the held-out design is used here.</p>
+<h2>Results</h2><svg viewBox="0 0 400 230" role="img" aria-label="Average precision: at 20, rule 0.19 and model 0.29; at 50, rule 0.23 and model 0.26"><line x1="20" y1="190" x2="390" y2="190" stroke="currentColor"/><rect class="r" x="50" y="95.0" width="50" height="95.0"/><text x="75" y="88.0">0.19</text><rect class="m" x="110" y="45.0" width="50" height="145.0"/><text x="135" y="38.0">0.29</text><rect class="r" x="240" y="75.0" width="50" height="115.0"/><text x="265" y="68.0">0.23</text><rect class="m" x="300" y="60.0" width="50" height="130.0"/><text x="325" y="53.0">0.26</text><text x="105" y="210">Precision@20</text><text x="295" y="210">Precision@50</text></svg><p><span class=k style="background:var(--rule)"></span>Hand-written rule <span class=k style="background:var(--model)"></span>Random Forest (average of 5 splits)</p>
+<div class=s><table><tr><th>Split seed</th><th>Rule @20</th><th>Model @20</th><th>Rule @50</th><th>Model @50</th></tr><tr><td>1</td><td>0.25</td><td>0.25</td><td>0.28</td><td>0.26</td></tr><tr><td>2</td><td>0.25</td><td>0.30</td><td>0.20</td><td>0.22</td></tr><tr><td>3</td><td>0.20</td><td>0.35</td><td>0.28</td><td>0.32</td></tr><tr><td>42</td><td>0.15</td><td>0.25</td><td>0.20</td><td>0.32</td></tr><tr><td>100</td><td>0.10</td><td>0.30</td><td>0.20</td><td>0.16</td></tr><tr><td>Average</td><td>0.19</td><td>0.29</td><td>0.23</td><td>0.26</td></tr></table></div>
+<p>At K=20 the model beat the rule on 4 splits and tied on 1. At K=50 it won 3 and lost 2. In the seed 42 test set, 15.9% of pages were declining.</p>
+<h2>Limitations</h2><ul><li>Results are observed on one month pair and one dataset; other periods or clients may differ.</li>
+<li>The 5 splits reuse the same data, so they are not independent proof.</li>
+<li>The rule only gives 0 or 1, so ties among flagged pages are ordered by row position.</li>
+<li>Scores were measured on all test pages, not on the position 10-or-better queue alone.</li>
+<li>Nothing here shows that editing a page causes recovery, or how any search algorithm works.</li></ul>
+<h2>Ranked recommendations</h2><ol>
+<li>Review titles and meta descriptions of position 10-or-better pages with the highest predicted risk.</li>
+<li>Before editing, check for a recent position change, thin tracking data, or a query type where low clicks are expected.</li>
+<li>Treat ranks below the top 20 with more caution, since the model's advantage is weak by K=50.</li>
+<li>Re-validate every quarter on a new month pair.</li></ol>
+<p>A person must approve every publish, deletion or client message.</p>
+<h2>Reproducibility</h2><ul><li><a href="https://github.com/fatima12aa/fa-ml">Repository</a></li><li><a href="https://github.com/fatima12aa/fa-ml/blob/main/work/notebooks/capstone.ipynb">Capstone notebook</a></li><li><a href="https://github.com/fatima12aa/fa-ml/blob/main/work/notebooks/w07_action_playbook.ipynb">Model and 5-split comparison</a></li><li><a href="https://github.com/fatima12aa/fa-ml/blob/main/work/notebooks/w06_validation_audit.ipynb">Validation audit</a></li></ul>
+<h2>Acknowledgments and data credit</h2><p>Built on the FlyRank ML Internship dataset, from <a href="https://flyrank.ai">FlyRank</a>.</p>
+</main></body></html>
